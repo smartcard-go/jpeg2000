@@ -1,0 +1,25 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+
+  # The organization's release of a Go module: see smartcard-go/.github. A
+  # library has no binaries, so its release is the notes alone.
+  release:
+    needs: ci
+    permissions:
+      contents: write     # the release
+      id-token: write     # asked for by the binary release, unused here
+      attestations: write # likewise
+    uses: smartcard-go/.github/.github/workflows/go-release.yaml@v1.1.0
+    with:
+      goreleaser: false
