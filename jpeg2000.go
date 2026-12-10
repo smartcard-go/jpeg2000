@@ -1,8 +1,3 @@
-// Package jpeg2000 reads and writes JPEG 2000 images (ISO/IEC 15444-1), and
-// registers the JP2 container and the bare codestream with the image package,
-// so image.Decode reads them once the package is imported:
-//
-//	import _ "github.com/smartcard-go/jpeg2000"
 package jpeg2000
 
 import (

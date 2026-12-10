@@ -55,7 +55,7 @@ func DecodeWithOptions(r io.Reader, opts *DecodeOptions) (image.Image, error) {
 		return nil, err
 	}
 	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("jpeg2000: input exceeds memory limit of %d bytes: %w", limit, ErrUnsupported)
+		return nil, fmt.Errorf("%w: input exceeds memory limit of %d bytes", ErrLimitExceeded, limit)
 	}
 	return decodeBytes(data, opts)
 }
@@ -173,7 +173,7 @@ func (b *budget) take(n, size int64, what string) error {
 	}
 	if n > b.left/size {
 		return fmt.Errorf("%w: %s would take more than the %d bytes left of the memory limit (DecodeOptions.MaxMemory)",
-			ErrUnsupported, what, b.left)
+			ErrLimitExceeded, what, b.left)
 	}
 	b.left -= n * size
 	return nil
