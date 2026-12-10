@@ -41,12 +41,21 @@ func Decode(r io.Reader) (image.Image, error) {
 
 // DecodeWithOptions is [Decode] with the limits opts sets.
 func DecodeWithOptions(r io.Reader, opts *DecodeOptions) (image.Image, error) {
-	if opts != nil && opts.MaxMemory < 0 {
-		return nil, fmt.Errorf("jpeg2000: a memory limit of %d bytes", opts.MaxMemory)
+	limit := int64(DefaultMaxMemory)
+	if opts != nil {
+		if opts.MaxMemory < 0 {
+			return nil, fmt.Errorf("jpeg2000: a memory limit of %d bytes", opts.MaxMemory)
+		}
+		if opts.MaxMemory > 0 {
+			limit = opts.MaxMemory
+		}
 	}
-	data, err := io.ReadAll(r)
+	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil {
 		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("jpeg2000: input exceeds memory limit of %d bytes: %w", limit, ErrUnsupported)
 	}
 	return decodeBytes(data, opts)
 }

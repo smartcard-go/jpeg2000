@@ -94,7 +94,7 @@ func (c *container) walk(data []byte, depth int) {
 		case 0:
 			length = uint64(len(data) - pos)
 		}
-		if length < uint64(body-pos) || uint64(pos)+length > uint64(len(data)) {
+		if length < uint64(body-pos) || length > uint64(len(data)-pos) {
 			// A box that overruns the buffer: take what is there if it is the codestream,
 			// otherwise give up on the container.
 			if typ == boxContiguous {
