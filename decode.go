@@ -60,6 +60,10 @@ func DecodeWithOptions(r io.Reader, opts *DecodeOptions) (image.Image, error) {
 	return decodeBytes(data, opts)
 }
 
+// maxConfigBytes bounds the header bytes DecodeConfig will read before refusing
+// an input, preventing unbounded memory growth on hostile streams.
+const maxConfigBytes = 4 << 20
+
 // DecodeConfig reads a JPEG 2000 image's dimensions and colour model without
 // decoding it. It reads no further than the codestream's first tile-part.
 func DecodeConfig(r io.Reader) (image.Config, error) {
@@ -68,8 +72,13 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 	// truncated header from a bad one, so a bad one is reported at the end.
 	var data []byte
 	for chunk := 4 << 10; ; chunk *= 2 {
+		rem := maxConfigBytes - len(data)
+		if rem <= 0 {
+			return image.Config{}, fmt.Errorf("%w: headers exceed %d bytes", ErrLimitExceeded, maxConfigBytes)
+		}
+		step := min(chunk, rem)
 		n := len(data)
-		data = append(data, make([]byte, chunk)...)
+		data = append(data, make([]byte, step)...)
 		m, err := io.ReadFull(r, data[n:])
 		data = data[:n+m]
 		all := errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
@@ -126,7 +135,7 @@ func decodePicture[T sample](cs *codestream, ch channels, bud *budget) (image.Im
 	// The picture and a plane per component are held throughout, so they are
 	// charged before anything is allocated.
 	w, h := int64(cs.x1-cs.x0), int64(cs.y1-cs.y0)
-	if err := bud.take(w*h, ch.pixelBytes(deepComponents(cs)), fmt.Sprintf("a %d by %d picture", w, h)); err != nil {
+	if err := bud.takeArea(w, h, ch.pixelBytes(deepComponents(cs)), fmt.Sprintf("a %d by %d picture", w, h)); err != nil {
 		return nil, err
 	}
 	planes := make([]*plane[T], len(cs.comps))
@@ -171,11 +180,27 @@ func (b *budget) take(n, size int64, what string) error {
 	if b == nil {
 		return nil
 	}
-	if n > b.left/size {
+	if n < 0 || size <= 0 || n > b.left/size {
 		return fmt.Errorf("%w: %s would take more than the %d bytes left of the memory limit (DecodeOptions.MaxMemory)",
 			ErrLimitExceeded, what, b.left)
 	}
 	b.left -= n * size
+	return nil
+}
+
+// takeArea charges w*h things of size bytes each without overflowing int64.
+func (b *budget) takeArea(w, h, size int64, what string) error {
+	if b == nil {
+		return nil
+	}
+	if w < 0 || h < 0 || size <= 0 {
+		return fmt.Errorf("%w: %s has invalid dimensions", ErrLimitExceeded, what)
+	}
+	if w > 0 && h > b.left/size/w {
+		return fmt.Errorf("%w: %s would take more than the %d bytes left of the memory limit (DecodeOptions.MaxMemory)",
+			ErrLimitExceeded, what, b.left)
+	}
+	b.left -= w * h * size
 	return nil
 }
 
@@ -188,7 +213,8 @@ func (b *budget) give(n, size int64) {
 func sizeOf[T any]() int64 { return int64(reflect.TypeFor[T]().Size()) }
 
 func takePlane[T sample](bud *budget, what string, x0, y0, x1, y1 int) (*plane[T], error) {
-	if err := bud.take(int64(max(0, x1-x0))*int64(max(0, y1-y0)), sizeOf[T](), what); err != nil {
+	w, h := int64(max(0, x1-x0)), int64(max(0, y1-y0))
+	if err := bud.takeArea(w, h, sizeOf[T](), what); err != nil {
 		return nil, err
 	}
 	return newPlane[T](x0, y0, x1, y1), nil
