@@ -55,8 +55,12 @@ const (
 const maxSamples = 1 << 26
 
 // ErrUnsupported is a codestream this decoder does not implement, as distinct
-// from a malformed one.
-var ErrUnsupported = errors.New("jpeg2000: unsupported feature")
+// from a malformed one. It matches [errors.ErrUnsupported].
+var ErrUnsupported = fmt.Errorf("jpeg2000: %w", errors.ErrUnsupported)
+
+// ErrLimitExceeded is an image or codestream that exceeds a memory or resource
+// budget such as [DecodeOptions.MaxMemory]. It wraps [ErrUnsupported].
+var ErrLimitExceeded = fmt.Errorf("%w: limit exceeded", ErrUnsupported)
 
 type component struct {
 	depth  int
