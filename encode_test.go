@@ -187,9 +187,9 @@ func TestEncodeRefusesHugeImages(t *testing.T) {
 
 type vast struct{ rect image.Rectangle }
 
-func (v *vast) ColorModel() color.Model { return color.RGBAModel }
+func (*vast) ColorModel() color.Model   { return color.RGBAModel }
 func (v *vast) Bounds() image.Rectangle { return v.rect }
-func (v *vast) At(int, int) color.Color { return color.RGBA{A: 255} }
+func (*vast) At(int, int) color.Color   { return color.RGBA{A: 255} }
 
 func picture(w, h int) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -318,6 +318,7 @@ func shifted(src image.Image) image.Image {
 
 type translated struct {
 	image.Image
+
 	by image.Point
 }
 

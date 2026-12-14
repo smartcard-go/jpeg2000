@@ -826,6 +826,7 @@ func (w *bitWriter) align() {
 // value it has signalled, which is the decoder's state kept in step.
 type tagTreeEncoder struct {
 	*tagTree
+
 	node [][]int // the true value at each node: the minimum below it
 }
 

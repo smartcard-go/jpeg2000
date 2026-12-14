@@ -176,6 +176,15 @@ linters:
       # image.RegisterFormat registers jp2 and j2k on import, as image/png and image/jpeg do.
       - path: jpeg2000\.go$
         linters: [ gochecknoinits ]
+      # JPEG 2000 codestream framing, bitstream coding, and sample conversion
+      # perform explicit width narrowing on range-validated values.
+      - path: (codestream|decode|encode|jpeg2000|mq|tier1|tier2)\.go$
+        linters: [ gosec ]
+        text: "G115:"
+      # ISO/IEC 15444-1 annex B tier-2 packet parsing/progression and final image
+      # layout dispatch are inherently branchy spec-driven loops.
+      - path: (decode|tier2)\.go$
+        linters: [ gocognit, gocyclo, nestif ]
       - path: _test\.go
         linters: [ gocognit, gosec, forcetypeassert, unparam, gocritic ]
 

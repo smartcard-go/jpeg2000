@@ -338,7 +338,7 @@ func decodeCodeblock(blk *codeblock, kind bandKind, mb int, tc *tileComponent, s
 // decodePasses reports the last bit-plane reached and whether the passes stopped
 // on a significance pass, which leaves the already-significant coefficients a
 // plane staler than the rest.
-func (d *codeblockDecoder) decodePasses(numbps int, blk *codeblock) (last int, endedOnSignificance bool) {
+func (c *codeblockDecoder) decodePasses(numbps int, blk *codeblock) (last int, endedOnSignificance bool) {
 	last, lastKind := numbps-1, passCleanup
 	start, ends := 0, blk.ends
 	i := 0
@@ -346,17 +346,17 @@ func (d *codeblockDecoder) decodePasses(numbps int, blk *codeblock) (last int, e
 		if i == blk.passes {
 			break
 		}
-		if i == 0 || terminates(d.style, i-1) {
+		if i == 0 || terminates(c.style, i-1) {
 			// The segment this pass opens runs to where it ended, or to the end of the
 			// data if it has not.
 			end := len(blk.data)
 			if len(ends) > 0 {
 				end, ends = ends[0], ends[1:]
 			}
-			if d.bypass = bypassed(d.style, i); d.bypass {
-				d.raw = rawDecoder{data: blk.data[start:end]}
+			if c.bypass = bypassed(c.style, i); c.bypass {
+				c.raw = rawDecoder{data: blk.data[start:end]}
 			} else {
-				d.mq.restart(blk.data[start:end])
+				c.mq.restart(blk.data[start:end])
 			}
 			start = end
 		}
@@ -364,22 +364,22 @@ func (d *codeblockDecoder) decodePasses(numbps int, blk *codeblock) (last int, e
 
 		switch kind {
 		case passSignificance:
-			d.significancePass(uint(plane))
+			c.significancePass(uint(plane))
 		case passRefinement:
-			d.refinementPass(uint(plane))
+			c.refinementPass(uint(plane))
 		case passCleanup:
-			d.cleanupPass(uint(plane))
-			if d.style&styleSegment != 0 {
+			c.cleanupPass(uint(plane))
+			if c.style&styleSegment != 0 {
 				// The four segmentation-symbol bits are consumed to stay in step but not
 				// checked: a code-block whose passes were truncated away would fail the check
 				// while decoding perfectly well.
 				for range 4 {
-					d.mq.decode(ctxUniform)
+					c.mq.decode(ctxUniform)
 				}
 			}
 		}
-		if d.style&styleReset != 0 {
-			d.mq.reset()
+		if c.style&styleReset != 0 {
+			c.mq.reset()
 		}
 	}
 	return last, lastKind == passSignificance
@@ -392,16 +392,16 @@ func (d *codeblockDecoder) decodePasses(numbps int, blk *codeblock) (last int, e
 // region, which the encoder scaled up past the background, and comes back down
 // by the shift; the planes it had below the background's are known to be zero
 // (H.2).
-func (d *codeblockDecoder) writeInto(blk *codeblock, last int, endedOnSignificance bool, roiShift int, step float64, reversible bool, put func(x, y int, v float64)) {
-	for y := range d.h {
-		for x := range d.w {
-			i := d.index(x, y)
-			m := d.mag[i]
+func (c *codeblockDecoder) writeInto(blk *codeblock, last int, endedOnSignificance bool, roiShift int, step float64, reversible bool, put func(x, y int, v float64)) {
+	for y := range c.h {
+		for x := range c.w {
+			i := c.index(x, y)
+			m := c.mag[i]
 			if m == 0 {
 				continue
 			}
 			p := last
-			if endedOnSignificance && d.flags[i]&flagVisited == 0 {
+			if endedOnSignificance && c.flags[i]&flagVisited == 0 {
 				p++
 			}
 			if roiShift > 0 && m >= 1<<roiShift {
@@ -416,7 +416,7 @@ func (d *codeblockDecoder) writeInto(blk *codeblock, last int, endedOnSignifican
 			} else {
 				v = (v + math.Ldexp(1, p-1)) * step
 			}
-			if d.flags[i]&flagNegative != 0 {
+			if c.flags[i]&flagNegative != 0 {
 				v = -v
 			}
 			put(blk.x0+x, blk.y0+y, v)

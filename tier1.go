@@ -193,6 +193,7 @@ func newBlock(w, h int, kind bandKind, style uint8) *block {
 
 type codeblockDecoder struct {
 	*block
+
 	mq     *mqDecoder
 	raw    rawDecoder
 	bypass bool // the pass under way is raw
@@ -418,6 +419,7 @@ func (c *block) runLengthEligible(x, y0 int) bool {
 
 type codeblockEncoder struct {
 	*block
+
 	mq *mqEncoder
 }
 
