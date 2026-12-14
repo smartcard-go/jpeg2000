@@ -20,6 +20,6 @@ jobs:
       contents: write     # the release
       id-token: write     # asked for by the binary release, unused here
       attestations: write # likewise
-    uses: smartcard-go/.github/.github/workflows/go-release.yaml@v1.1.0
+    uses: smartcard-go/.github/.github/workflows/go-release.yaml@11da5f374c62adcd524d820fca139f5ba912fc27061d12feba6464a1990c34a1 # v1.2.0
     with:
       goreleaser: false
