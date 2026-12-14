@@ -570,12 +570,10 @@ func readPassCount(r *bitReader) int {
 // intLog2 is floor(log2(n)) for n >= 1, the number of extra length bits a
 // multi-pass contribution needs.
 func intLog2(n int) int {
-	l := 0
-	for n > 1 {
-		n >>= 1
-		l++
+	if n <= 1 {
+		return 0
 	}
-	return l
+	return bits.Len(uint(n)) - 1
 }
 
 // A header may name far more layers and precincts than the bitstream carries — a

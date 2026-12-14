@@ -1,6 +1,9 @@
 package jpeg2000
 
-import "iter"
+import (
+	"iter"
+	"math/bits"
+)
 
 // Tier-1: the EBCOT coefficient bit modelling of ISO/IEC 15444-1 annex D. A
 // code-block is coded one bit-plane at a time, most significant first, and each
@@ -440,13 +443,7 @@ func newCodeblockEncoder(w, h int, kind bandKind, style uint8, coeff func(x, y i
 
 // bits32 over the OR of every magnitude in a code-block is the number of
 // bit-planes it takes.
-func bits32(v uint32) int {
-	n := 0
-	for ; v != 0; v >>= 1 {
-		n++
-	}
-	return n
-}
+func bits32(v uint32) int { return bits.Len32(v) }
 
 // bit is whether a coefficient's magnitude reaches this bit-plane, which is to
 // say whether it becomes significant here.
